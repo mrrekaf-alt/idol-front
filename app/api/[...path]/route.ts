@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const COOKIE = "idol_session";
 type Context = { params: Promise<{ path: string[] }> };
@@ -21,7 +21,9 @@ async function proxy(request: NextRequest, context: Context) {
   const cookieStore = await cookies();
   if (method !== "GET") {
     const origin = request.headers.get("origin");
-    if (origin && origin !== request.nextUrl.origin) {
+    // Next.js may normalize a local IP to localhost in nextUrl.
+    const expectedOrigin = `${request.nextUrl.protocol}//${request.headers.get("host")}`;
+    if (origin && origin !== expectedOrigin) {
       return NextResponse.json({ detail: "요청을 확인할 수 없습니다." }, { status: 403 });
     }
   }
@@ -66,7 +68,7 @@ async function proxy(request: NextRequest, context: Context) {
       body: method === "POST" ? await request.text() : undefined,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(55000)]),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(240000)]),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
